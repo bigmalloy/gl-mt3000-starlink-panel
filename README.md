@@ -4,6 +4,10 @@ Starlink dish telemetry dashboard for **GL.iNet 4.x stock firmware** (GL-iNet Be
 
 Works with Starlink Gen3 and higher dish.
 
+This fork follows the GL.iNet theme system instead of embedding light-theme
+colors. The cards, typography, dividers, alerts, and status badges use the
+router's CSS variables, so they remain consistent in light and dark modes.
+
 ![screenshot](docs/screenshot.png)
 
 ---
