@@ -7,7 +7,7 @@ set -e
 PKG="luci-app-starlink-panel"
 OPENWRT_VER="23.05.5"
 ARCH="aarch64_cortex-a53"
-SDK_IMAGE="openwrt/sdk:${ARCH}-${OPENWRT_VER}"
+SDK_IMAGE="docker.io/openwrt/sdk:${ARCH}-${OPENWRT_VER}"
 
 echo "================================================"
 echo " Building ${PKG} IPK for OpenWrt ${OPENWRT_VER}"
@@ -27,8 +27,8 @@ HOST_UID="$(id -u)"
 HOST_GID="$(id -g)"
 
 docker run --rm \
-  -v "${SCRIPT_DIR}:/pkg-src:ro" \
-  -v "${SCRIPT_DIR}/output:/output" \
+  -v "${SCRIPT_DIR}:/pkg-src:ro,Z" \
+  -v "${SCRIPT_DIR}/output:/output:Z" \
   --user root \
   -e HOST_UID="${HOST_UID}" \
   -e HOST_GID="${HOST_GID}" \
@@ -66,7 +66,7 @@ docker run --rm \
     cp "$IPK" /output/
     echo "Copied: $IPK"
 
-    chown "${HOST_UID}:${HOST_GID}" /output/$(basename "$IPK")
+    chown "${HOST_UID}:${HOST_GID}" /output/$(basename "$IPK") 2>/dev/null || true
     ls -lh /output/$(basename "$IPK")
   '
 
