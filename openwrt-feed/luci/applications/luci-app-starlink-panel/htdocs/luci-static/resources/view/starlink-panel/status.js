@@ -23,12 +23,6 @@ var callRebootDish = rpc.declare({
 	expect: {}
 });
 
-var callDisableHwOffloading = rpc.declare({
-	object: 'luci.starlink-panel',
-	method: 'disable_hw_offloading',
-	expect: {}
-});
-
 // ── Formatters ────────────────────────────────────────────────────────────────
 
 function fmtBytes(b) {
@@ -152,8 +146,7 @@ function buildDishCard(d) {
 	if (!d || !d.available) {
 		var reason = (d && d.error) ? d.error : 'unavailable';
 		body += '<div class="sl-na">Dish API: ' + reason + '</div>';
-		body += '<div class="sl-note">For live dish telemetry, install <code>grpcurl</code> (linux/arm64) to <code>/usr/bin/grpcurl</code>.<br>' +
-			'Download from <strong>github.com/fullstorydev/grpcurl/releases</strong></div>';
+		body += '<div class="sl-note">Ensure <code>starlink-dish</code> is installed at <code>/usr/bin/starlink-dish</code> and the dish is reachable at <code>192.168.100.1:9200</code>.</div>';
 		return card('Dish Telemetry', '📡', body);
 	}
 
@@ -166,11 +159,11 @@ function buildDishCard(d) {
 	var snrOk    = d.snr_above_noise === 'true';
 
 	body += row('State',       badge(state, isConn ? 'ok' : 'warn'));
-	body += row('PoP Latency', badge(latency.toFixed(1) + ' ms',
+	body += row('PoP Latency', d.latency_ms == null ? '—' : badge(latency.toFixed(1) + ' ms',
 		latency < 50 ? 'ok' : latency < 100 ? 'warn' : 'err'));
 	body += row('Drop Rate',   badge(fmtPct(drop),
 		drop < 0.001 ? 'ok' : drop < 0.01 ? 'warn' : 'err'));
-	body += row('Obstruction', badge(fmtPct(obst),
+	body += row('Obstruction', d.fraction_obstructed == null ? '—' : badge(fmtPct(obst),
 		obst < 0.005 ? 'ok' : obst < 0.05 ? 'warn' : 'err'));
 	body += row('SNR OK',      badge(snrOk ? 'yes' : 'no', snrOk ? 'ok' : 'err'));
 	body += row('Elevation',   elev.toFixed(1) + '°');
@@ -229,6 +222,13 @@ function buildAlignmentCard(d) {
 		return card('Alignment', '🎯', body);
 	}
 
+	// Reboot button
+	body += '<button class="sl-reboot-btn" id="sl-reboot-btn" onclick="starlinkRebootDish(this)">⟳ Reboot Dish</button>';
+
+	if (d.attitude !== 'FILTER_CONVERGED') {
+		return card('Alignment', '🎯', '<div class="sl-na">Waiting for a valid orientation estimate</div>' + body);
+	}
+
 	var boreEl  = parseFloat(d.bore_elevation_deg)  || 0;
 	var desEl   = parseFloat(d.desired_elevation_deg) || 0;
 	var boreAz  = parseFloat(d.bore_azimuth_deg)     || 0;
@@ -246,7 +246,7 @@ function buildAlignmentCard(d) {
 	var tiltDir   = tiltDiff   < 0 ? '↓' : '↑';
 	var rotateDir = rotateDiff > 0 ? '↻' : '↶';
 
-	var aligned = Math.abs(tiltDiff) < 5 && Math.abs(rotateDiff) < 5;
+	var aligned = tiltDiff === 0 && rotateDiff === 0;
 
 	if (aligned) {
 		body += '<div class="sl-align-ok">✓ Dish is well aligned</div>';
@@ -269,8 +269,6 @@ function buildAlignmentCard(d) {
 	if (attUnc > 0) body += row('Attitude Uncertainty', badge(attUnc.toFixed(2) + '°', attUnc < 1 ? 'ok' : attUnc < 3 ? 'warn' : 'err'));
 	if (d.has_actuators) body += row('Actuators', badge(d.has_actuators.replace('HAS_ACTUATORS_', ''), 'info'));
 
-	// Reboot button
-	body += '<button class="sl-reboot-btn" id="sl-reboot-btn" onclick="starlinkRebootDish(this)">⟳ Reboot Dish</button>';
 
 	return card('Alignment', '🎯', body);
 }
@@ -313,7 +311,10 @@ function buildAlertsCard(d) {
 	body += '</div>';
 
 	var heatingOn = d.al_heating === 'true';
-	body += row('Snow melt', badge(heatingOn ? 'ON' : 'OFF', heatingOn ? 'ok' : 'muted'));
+	var snowMode  = (d.snow_melt_mode || 'AUTO').toUpperCase();
+	var snowLabel = snowMode === 'ALWAYS_ON' ? 'ALWAYS ON' : snowMode === 'ALWAYS_OFF' ? 'ALWAYS OFF' : 'AUTO';
+	var snowColor = snowMode === 'ALWAYS_OFF' ? 'muted' : 'ok';
+	body += row('Snow melt', badge(snowLabel, snowColor) + (heatingOn ? '&nbsp;' + badge('heating', 'warn') : ''));
 
 	return card('Alerts', '🔔', body);
 }
@@ -347,10 +348,8 @@ function buildIPv6Card(s) {
 		? badge('present', 'ok')
 		: badge('missing', 'err'));
 
-	body += row('Preferred LFT',
-		hasPrefLft ? badge(s.max_preferred_lifetime + 's', 'ok') : badge('not set', 'err'));
-	body += row('Valid LFT',
-		hasValidLft ? badge(s.max_valid_lifetime + 's', 'ok') : badge('not set', 'err'));
+	if (hasPrefLft) body += row('Preferred LFT', badge(s.max_preferred_lifetime + 's', 'ok'));
+	if (hasValidLft) body += row('Valid LFT',     badge(s.max_valid_lifetime + 's', 'ok'));
 
 	return card('IPv6 Connectivity', '🌐', body);
 }
@@ -460,7 +459,7 @@ function buildBootStatsCard(d) {
 
 function buildOutageCard(d) {
 	if (!d || !d.available || !d.outages || !d.outages.length) {
-		return card('Recent Outages', '⚡', '<div class="sl-na">No outage history</div>');
+		return card('Current Outage', '⚡', '<div class="sl-na">No current outage</div>');
 	}
 
 	// Outages are chronological oldest-first; show the 6 most recent
@@ -472,19 +471,14 @@ function buildOutageCard(d) {
 		var cause = (o.cause || 'UNKNOWN').replace(/_/g, '\u00a0');
 		var dur   = parseFloat(o.duration) || 0;
 		var durStr = dur < 1 ? '<1s' : dur < 60 ? dur.toFixed(1) + 's' : (dur / 60).toFixed(1) + 'm';
-		var tsMs  = (parseFloat(o.startTimestampNs) || 0) / 1e6;
-		var agoS  = tsMs > 0 ? Math.round((Date.now() - tsMs) / 1000) : 0;
-		var agoStr = agoS <= 0 ? '' : agoS < 60 ? agoS + 's\u00a0ago' :
-			agoS < 3600 ? Math.round(agoS / 60) + 'm\u00a0ago' :
-			Math.round(agoS / 3600) + 'h\u00a0ago';
-
+		// The legacy start time may use the GPS epoch. Avoid an unverified age.
 		var causeType = cause.indexOf('OBSTRUCTED') >= 0 ? 'warn' :
 			cause.indexOf('NO\u00a0SCHEDULE') >= 0 ? 'info' : 'err';
 
-		body += row(badge(cause, causeType), durStr + (agoStr ? '\u2002·\u2002' + agoStr : ''));
+		body += row(badge(cause, causeType), durStr);
 	}
 
-	return card('Recent Outages', '⚡', body);
+	return card('Current Outage', '⚡', body);
 }
 
 // ── Reboot handler (global so inline onclick can reach it) ───────────────────
@@ -530,9 +524,6 @@ return view.extend({
 		poll.add(function() {
 			return Promise.all([ callStatus(), callDish() ]).then(function(d) {
 				var s = d[0] || {};
-				if (s.hw_offloading === '1') {
-					callDisableHwOffloading();
-				}
 				self._updateView(container, s, d[1] || {});
 			});
 		}, 10);
@@ -541,6 +532,19 @@ return view.extend({
 	},
 
 	_updateView: function(container, s, d) {
+		// The string templates below contain trusted markup. Escape RPC text at entry.
+		function escapeData(value) {
+			if (typeof value === 'string') return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+			if (Array.isArray(value)) return value.map(escapeData);
+			if (value && typeof value === 'object') {
+				var copy = Object.create(null);
+				Object.keys(value).forEach(function(key) { copy[key] = escapeData(value[key]); });
+				return copy;
+			}
+			return value;
+		}
+		s = escapeData(s);
+		d = escapeData(d);
 		var dishState = (d && d.available) ? (d.state || 'UNKNOWN') : null;
 		var isConn    = dishState === 'CONNECTED';
 		var now       = new Date().toLocaleTimeString();

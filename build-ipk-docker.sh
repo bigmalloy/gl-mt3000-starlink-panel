@@ -23,6 +23,7 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "${SCRIPT_DIR}/output"
 
+"${SCRIPT_DIR}/build-rust-cross.sh"
 HOST_UID="$(id -u)"
 HOST_GID="$(id -g)"
 
@@ -34,7 +35,7 @@ docker run --rm \
   -e HOST_GID="${HOST_GID}" \
   "${SDK_IMAGE}" \
   /bin/bash -c '
-    set -e
+    set -eo pipefail
 
     SDK_DIR="/builder"
     cd "$SDK_DIR"
@@ -44,9 +45,10 @@ docker run --rm \
     cp /pkg-src/Makefile package/luci-app-starlink-panel/Makefile
     cp /pkg-src/files/*  package/luci-app-starlink-panel/files/
 
+    cp /output/starlink-dish package/luci-app-starlink-panel/starlink-dish
     echo "--- Updating feeds ---"
-    ./scripts/feeds update -a 2>&1 | tail -5
-    ./scripts/feeds install -a 2>&1 | tail -5
+    ./scripts/feeds update base 2>&1 | tail -5
+    ./scripts/feeds install rpcd 2>&1 | tail -5
 
     echo "--- Configuring ---"
     make defconfig 2>&1 | tail -3
@@ -54,10 +56,10 @@ docker run --rm \
     make defconfig 2>&1 | tail -3
 
     echo "--- Compiling ---"
-    make package/luci-app-starlink-panel/compile V=s 2>&1 | tail -20
+    make -j4 package/luci-app-starlink-panel/compile V=s 2>&1 | tail -20
 
     echo "--- Copying output ---"
-    IPK=$(find bin/ -name "luci-app-starlink-panel*.ipk" -type f | head -1)
+    IPK=$(find bin/ -name "luci-app-starlink-panel*.ipk" -type f -print -quit)
     if [ -z "$IPK" ]; then
       echo "ERROR: No IPK found in bin/"
       find bin/ -name "*.ipk" | head -10
@@ -76,6 +78,4 @@ ls -lh "${SCRIPT_DIR}/output/"luci-app-starlink-panel*.ipk 2>/dev/null && \
   echo "Success!" || echo "No output — check errors above"
 echo "================================================"
 echo ""
-echo "Install on router:"
-echo "  scp -O output/luci-app-starlink-panel-*.ipk root@192.168.1.1:/tmp/"
-echo "  ssh root@192.168.1.1 'opkg install /tmp/luci-app-starlink-panel-*.ipk'"
+echo "Install the newly built IPK through LuCI Software or opkg."

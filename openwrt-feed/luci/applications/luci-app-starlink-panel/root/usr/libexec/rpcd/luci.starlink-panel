@@ -118,15 +118,17 @@ get_system_status() {
 
     uptime_s=$(get_uptime_sec)
 
-    # Parallel pings — write to temp files, wait
+    local ping_dir
+    ping_dir=$(mktemp -d /tmp/starlink.XXXXXX) || { printf '{"error":"No temporary storage"}'; return; }
     ping -c 1 -W 2 8.8.8.8 2>/dev/null \
-        | sed -n 's|.*= [0-9.]*/\([0-9.]*\)/.*|\1|p' > /tmp/.sl_p8 &
+        | sed -n 's|.*= [0-9.]*/\([0-9.]*\)/.*|\1|p' > "$ping_dir/p8" &
     ping -c 1 -W 2 1.0.0.1 2>/dev/null \
-        | sed -n 's|.*= [0-9.]*/\([0-9.]*\)/.*|\1|p' > /tmp/.sl_p1 &
+        | sed -n 's|.*= [0-9.]*/\([0-9.]*\)/.*|\1|p' > "$ping_dir/p1" &
     wait
-    ping_8=$(cat /tmp/.sl_p8 2>/dev/null); rm -f /tmp/.sl_p8
-    ping_1=$(cat /tmp/.sl_p1 2>/dev/null); rm -f /tmp/.sl_p1
+    ping_8=$(cat "$ping_dir/p8" 2>/dev/null); rm -f "$ping_dir/p8"
+    ping_1=$(cat "$ping_dir/p1" 2>/dev/null); rm -f "$ping_dir/p1"
 
+    rmdir "$ping_dir"
     printf '{'
     printf '"wan_dev":"%s",'             "$(json_str "$wan_dev")"
     printf '"wan_ipv6":"%s",'            "$(json_str "$wan_ipv6")"
@@ -161,27 +163,17 @@ reboot_dish() {
     starlink-dish "http://${DISH_IP}:${DISH_PORT}" reboot
 }
 
-# ── disable hardware offloading ───────────────────────────────────────────────
-
-disable_hw_offloading() {
-    uci set firewall.@defaults[0].flow_offloading_hw=0
-    uci commit firewall
-    service firewall restart >/dev/null 2>&1
-    printf '{"success":true}'
-}
-
 # ── rpcd dispatch ─────────────────────────────────────────────────────────────
 
 case "$1" in
     list)
-        printf '{"status":{"timeout":20},"dish":{"timeout":10},"reboot_dish":{"timeout":15},"disable_hw_offloading":{"timeout":15}}'
+        printf '{"status":{"timeout":20},"dish":{"timeout":10},"reboot_dish":{"timeout":15}}'
         ;;
     call)
         case "$2" in
             status)               get_system_status ;;
             dish)                 query_dish_status ;;
             reboot_dish)          reboot_dish ;;
-            disable_hw_offloading) disable_hw_offloading ;;
         esac
         ;;
 esac
