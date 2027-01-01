@@ -3,12 +3,12 @@
     "description": "Starlink dish dashboard (GL.iNet OUI)",
     "read": {
       "ubus": {
-        "starlink": [ "status", "dish" ]
+        "starlink": [ "status", "dish", "history", "obstruction_map" ]
       }
     },
     "write": {
       "ubus": {
-        "starlink": [ "reboot_dish", "disable_hw_offloading" ]
+        "starlink": [ "reboot_dish" ]
       }
     }
   }

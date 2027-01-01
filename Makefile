@@ -1,13 +1,16 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-starlink-panel
-PKG_VERSION:=1.0.0
-PKG_RELEASE:=22
+PKG_VERSION:=2.2.0
+PKG_RELEASE:=3
 
 PKG_MAINTAINER:=bigmalloy
 PKG_LICENSE:=MIT
 
 include $(INCLUDE_DIR)/package.mk
+
+# Cargo already strips the static musl binary. Keep its build digest intact.
+RSTRIP:=:
 
 define Package/luci-app-starlink-panel
   SECTION:=luci
@@ -16,13 +19,12 @@ define Package/luci-app-starlink-panel
   TITLE:=Starlink Status Dashboard
   URL:=https://github.com/bigmalloy/starlink-panel
   DEPENDS:=+rpcd
-  PKGARCH:=all
 endef
 
 define Package/luci-app-starlink-panel/description
   Starlink dish telemetry dashboard for GL.iNet 4.x firmware.
   Adds a Starlink panel to the GL.iNet web interface and LuCI Advanced mode.
-  Uses starlink-dish (installed automatically) for dish gRPC communication.
+  Uses starlink-dish (bundled ARM64 binary) for dish gRPC communication.
 endef
 
 define Build/Compile
@@ -68,28 +70,15 @@ define Package/luci-app-starlink-panel/install
 	$(INSTALL_DATA) ./files/status.js \
 		$(1)/www/luci-static/resources/view/starlink-panel/status.js
 
-	# ── starlink-dish installer ───────────────────────────────────────────────
 	$(INSTALL_DIR) $(1)/usr/bin
-	$(INSTALL_BIN) ./files/install-grpcurl.sh \
-		$(1)/usr/bin/install-grpcurl
-endef
-
-define Package/luci-app-starlink-panel/preinst
-#!/bin/sh
-mkdir -p /www/luci-static/resources/view/starlink-panel
-exit 0
+	$(INSTALL_BIN) ./starlink-dish $(1)/usr/bin/starlink-dish
 endef
 
 define Package/luci-app-starlink-panel/postinst
 #!/bin/sh
+[ -n "$$IPKG_INSTROOT" ] && exit 0
 [ -f /etc/init.d/rpcd ] && /etc/init.d/rpcd restart
 rm -rf /tmp/luci-modulecache /tmp/luci-indexcache
-setsid sh -c '/usr/bin/install-grpcurl >/dev/null 2>&1' </dev/null >/dev/null 2>&1 &
-exit 0
-endef
-
-define Package/luci-app-starlink-panel/prerm
-#!/bin/sh
 exit 0
 endef
 

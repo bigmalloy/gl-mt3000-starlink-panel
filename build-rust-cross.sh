@@ -7,7 +7,7 @@ set -e
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 TARGET="aarch64-unknown-linux-musl"
-IMAGE="messense/rust-musl-cross:aarch64-musl"
+IMAGE="docker.io/messense/rust-musl-cross:aarch64-musl"
 OUT="${SCRIPT_DIR}/rust-src/target/${TARGET}/release/starlink-dish"
 
 echo "================================================"
@@ -21,8 +21,9 @@ if ! docker info >/dev/null 2>&1; then
     exit 1
 fi
 
+mkdir -p "${SCRIPT_DIR}/output"
 docker run --rm \
-    -v "${SCRIPT_DIR}/rust-src":/app \
+    -v "${SCRIPT_DIR}/rust-src":/app:Z \
     -w /app \
     "${IMAGE}" \
     bash -c '
@@ -36,7 +37,8 @@ docker run --rm \
         unzip -q /tmp/protoc.zip -d /usr/local bin/protoc
         rm /tmp/protoc.zip
         export PROTOC=/usr/local/bin/protoc
-        cargo build --release
+        cargo test --locked --target x86_64-unknown-linux-gnu
+        cargo build --locked --release --target aarch64-unknown-linux-musl
     '
 
 echo ""

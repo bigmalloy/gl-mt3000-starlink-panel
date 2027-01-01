@@ -1,0 +1,487 @@
+// Wire-compatible subset of the Starlink Mini API (firmware 2026.12.09.mr93135.1).
+// Only the four dashboard operations and telemetry fields are compiled.
+syntax = "proto3";
+package SpaceX.API.Device;
+
+service Device {
+  rpc Handle(Request) returns (Response);
+}
+
+message Request {
+  oneof request {
+    RebootRequest reboot = 1001;
+    GetStatusRequest get_status = 1004;
+    GetHistoryRequest get_history = 1007;
+    DishGetObstructionMapRequest dish_get_obstruction_map = 2008;
+  }
+}
+
+message Response {
+  oneof response {
+    RebootResponse reboot = 1001;
+    DishGetStatusResponse dish_get_status = 2004;
+    DishGetHistoryResponse dish_get_history = 2006;
+    DishGetObstructionMapResponse dish_get_obstruction_map = 2008;
+  }
+}
+
+message RebootRequest {
+
+}
+
+message GetStatusRequest {
+  RouterRole router_role = 1;
+  enum RouterRole {
+    UNSPECIFIED = 0;
+    CONTROLLER = 1;
+    REPEATER = 2;
+    BYPASSED = 3;
+  }
+}
+
+message GetHistoryRequest {
+
+}
+
+message DishGetObstructionMapRequest {
+
+}
+
+message RebootResponse {
+
+}
+
+message DishGetStatusResponse {
+  DeviceInfo device_info = 1;
+  DeviceState device_state = 2;
+  float seconds_to_first_nonempty_slot = 1002;
+  float pop_ping_drop_rate = 1003;
+  DishObstructionStats obstruction_stats = 1004;
+  DishAlerts alerts = 1005;
+  float downlink_throughput_bps = 1007;
+  float uplink_throughput_bps = 1008;
+  float pop_ping_latency_ms = 1009;
+  float boresight_azimuth_deg = 1011;
+  float boresight_elevation_deg = 1012;
+  DishOutage outage = 1014;
+  DishGpsStats gps_stats = 1015;
+  int32 eth_speed_mbps = 1016;
+  UserMobilityClass mobility_class = 1017;
+  bool is_snr_above_noise_floor = 1018;
+  DishReadyStates ready_states = 1019;
+  UserClassOfService class_of_service = 1020;
+  SoftwareUpdateState software_update_state = 1021;
+  bool is_snr_persistently_low = 1022;
+  UtDisablementCode disablement_code = 1024;
+  bool has_signed_cals = 1025;
+  SoftwareUpdateStats software_update_stats = 1026;
+  AlignmentStats alignment_stats = 1027;
+  InitializationDurationSeconds initialization_duration_seconds = 1028;
+  bool swupdate_reboot_ready = 1030;
+  RebootReason reboot_reason = 1032;
+  RateLimitReason dl_bandwidth_restricted_reason = 1044;
+  RateLimitReason ul_bandwidth_restricted_reason = 1045;
+  Quaternion ned2dish_quaternion = 1049;
+  optional float signal_quality = 1057;
+  PowerSourceStats power_source_stats = 1059;
+  DishConfig config = 2000;
+  enum UserMobilityClass {
+    STATIONARY = 0;
+    NOMADIC = 1;
+    MOBILE = 2;
+  }
+  enum UserClassOfService {
+    UNKNOWN_USER_CLASS_OF_SERVICE = 0;
+    CONSUMER = 1;
+    BUSINESS = 2;
+    BUSINESS_PLUS = 3;
+    COMMERCIAL_AVIATION = 4;
+  }
+  enum SoftwareUpdateState {
+    SOFTWARE_UPDATE_STATE_UNKNOWN = 0;
+    IDLE = 1;
+    FETCHING = 2;
+    PRE_CHECK = 3;
+    WRITING = 4;
+    POST_CHECK = 5;
+    REBOOT_REQUIRED = 6;
+    DISABLED = 7;
+    FAULTED = 8;
+  }
+  enum UtDisablementCode {
+    UNKNOWN_STATE = 0;
+    OKAY = 1;
+    NO_ACTIVE_ACCOUNT = 2;
+    TOO_FAR_FROM_SERVICE_ADDRESS = 3;
+    IN_OCEAN = 4;
+    BLOCKED_COUNTRY = 6;
+    DATA_OVERAGE_SANDBOX_POLICY = 7;
+    CELL_IS_DISABLED = 8;
+    ROAM_RESTRICTED = 10;
+    UNKNOWN_LOCATION = 11;
+    ACCOUNT_DISABLED = 12;
+    UNSUPPORTED_VERSION = 13;
+    MOVING_TOO_FAST_FOR_POLICY = 14;
+    UNDER_AVIATION_FLYOVER_LIMITS = 15;
+    BLOCKED_AREA = 16;
+    OUTSIDE_HOME_REGION = 17;
+  }
+  enum RebootReason {
+    REBOOT_REASON_NONE = 0;
+    REBOOT_REASON_MANUAL = 1;
+    REBOOT_REASON_LOSS_OF_COMM = 2;
+    REBOOT_REASON_SWUPDATE_NOW = 3;
+    REBOOT_REASON_SWUPDATE_SCHEDULED = 4;
+    REBOOT_REASON_APP = 5;
+    REBOOT_REASON_EMC = 6;
+    REBOOT_REASON_FACTORY_RESET = 7;
+    REBOOT_REASON_TEST_CASE = 8;
+    REBOOT_REASON_THERMAL_POWER_CUT = 9;
+    REBOOT_REASON_CRITICAL_PROCESS_DIED = 10;
+    REBOOT_REASON_NO_RF_READY = 11;
+    REBOOT_REASON_POSTPONED_LOSS_OF_COMM = 12;
+    REBOOT_REASON_SWUPDATE_STATIONARY = 13;
+    REBOOT_REASON_AAP_CRASH = 14;
+    REBOOT_REASON_XP70_SACS = 15;
+    REBOOT_REASON_INE_FAILED = 16;
+    REBOOT_REASON_KERNEL_TAINTED = 17;
+    REBOOT_REASON_MINI2_AUTO_OFF = 18;
+    REBOOT_REASON_BATTERY_AUTO_OFF = 19;
+    REBOOT_REASON_BATTERY_LOSS_OF_EXT_POWER_AUTO_OFF = 20;
+    REBOOT_REASON_BATTERY_NO_BURST_AUTO_OFF = 21;
+    REBOOT_REASON_BUTTON_POWER_OFF = 22;
+    REBOOT_REASON_MCU_BUTTON_POWER_OFF = 23;
+    REBOOT_REASON_HARD_POWER_DOWN = 100;
+    REBOOT_REASON_ERROR_FILE_MISSING = 200;
+    REBOOT_REASON_ERROR_CRC_MISMATCH = 201;
+    REBOOT_REASON_ERROR_EDR_TIMEOUT = 202;
+    REBOOT_REASON_ERROR_UNSUPPORTED_VERSION = 203;
+    REBOOT_REASON_ERROR_BOOT_COUNT_MISMATCH = 204;
+  }
+  enum RateLimitReason {
+    UNKNOWN = 0;
+    NO_LIMIT = 1;
+    POLICY_LIMIT = 2;
+    USER_CUSTOM_LIMIT = 3;
+    OVERAGE_LIMIT = 5;
+    LOW_SPEED_POLICY_LIMIT = 6;
+  }
+}
+
+message DishGetHistoryResponse {
+  uint64 current = 1;
+  repeated float pop_ping_drop_rate = 1001;
+  repeated float pop_ping_latency_ms = 1002;
+  repeated float downlink_throughput_bps = 1003;
+  repeated float uplink_throughput_bps = 1004;
+  repeated DishOutage outages = 1009;
+  repeated float power_in = 1010;
+  EventLog event_log = 1011;
+  repeated float power_consumption_w = 1012;
+}
+
+message DishGetObstructionMapResponse {
+  uint32 num_rows = 1;
+  uint32 num_cols = 2;
+  repeated float snr = 3;
+  float min_elevation_deg = 4;
+  float max_theta_deg = 5;
+  ObstructionMapReferenceFrame map_reference_frame = 6;
+  enum ObstructionMapReferenceFrame {
+    FRAME_UNKNOWN = 0;
+    FRAME_EARTH = 1;
+    FRAME_UT = 2;
+  }
+}
+
+message DeviceInfo {
+  string id = 1;
+  string hardware_version = 2;
+  string software_version = 3;
+  string country_code = 4;
+  int32 bootcount = 8;
+}
+
+message DeviceState {
+  uint64 uptime_s = 1;
+}
+
+message DishObstructionStats {
+  float fraction_obstructed = 1;
+  float valid_s = 4;
+  bool currently_obstructed = 5;
+  float avg_prolonged_obstruction_duration_s = 6;
+  float avg_prolonged_obstruction_interval_s = 7;
+  bool avg_prolonged_obstruction_valid = 8;
+  float time_obstructed = 9;
+  uint32 patches_valid = 10;
+  optional bool map_valid = 11;
+}
+
+message DishAlerts {
+  bool motors_stuck = 1;
+  bool thermal_shutdown = 2;
+  bool thermal_throttle = 3;
+  bool unexpected_location = 4;
+  bool mast_not_near_vertical = 5;
+  bool slow_ethernet_speeds = 6;
+  bool install_pending = 8;
+  bool is_heating = 9;
+  bool power_supply_thermal_throttle = 10;
+  bool is_power_save_idle = 11;
+  bool dbf_telem_stale = 14;
+  bool low_motor_current = 16;
+  bool lower_signal_than_predicted = 17;
+  bool slow_ethernet_speeds_100 = 18;
+  bool obstruction_map_reset = 19;
+  bool dish_water_detected = 20;
+  bool router_water_detected = 21;
+  bool upsu_router_port_slow = 22;
+  bool no_ethernet_link = 23;
+  // Older firmware
+  bool roaming = 7;
+  bool moving_while_not_mobile = 12;
+  bool moving_too_fast_for_policy = 15;
+}
+
+message DishOutage {
+  Cause cause = 1;
+  int64 start_timestamp_ns = 2;
+  uint64 duration_ns = 3;
+  enum Cause {
+    UNKNOWN = 0;
+    BOOTING = 1;
+    STOWED = 2;
+    THERMAL_SHUTDOWN = 3;
+    NO_SCHEDULE = 4;
+    NO_SATS = 5;
+    OBSTRUCTED = 6;
+    NO_DOWNLINK = 7;
+    NO_PINGS = 8;
+    ACTUATOR_ACTIVITY = 9;
+    CABLE_TEST = 10;
+    SLEEPING = 11;
+    MOVING_WHILE_NOT_ALLOWED = 12; // Older firmware
+    SKY_SEARCH = 13;
+    INHIBIT_RF = 14;
+  }
+}
+
+message DishGpsStats {
+  bool gps_valid = 1;
+  uint32 gps_sats = 2;
+  bool no_sats_after_ttff = 3;
+  bool inhibit_gps = 4;
+  AttitudeEstimationState pnt_filter_convergence_state = 5;
+  enum AttitudeEstimationState {
+    FILTER_RESET = 0;
+    FILTER_UNCONVERGED = 1;
+    FILTER_CONVERGED = 2;
+    FILTER_FAULTED = 3;
+    FILTER_INVALID = 4;
+  }
+}
+
+message DishReadyStates {
+  bool cady = 1;
+  bool scp = 2;
+  bool l1l2 = 3;
+  bool xphy = 4;
+  bool aap = 5;
+  bool rf = 6;
+}
+
+message SoftwareUpdateStats {
+  SoftwareUpdateState software_update_state = 1;
+  float software_update_progress = 2;
+  bool update_requires_reboot = 3;
+  int64 reboot_scheduled_utc_time = 4;
+  enum SoftwareUpdateState {
+    SOFTWARE_UPDATE_STATE_UNKNOWN = 0;
+    IDLE = 1;
+    FETCHING = 2;
+    PRE_CHECK = 3;
+    WRITING = 4;
+    POST_CHECK = 5;
+    REBOOT_REQUIRED = 6;
+    DISABLED = 7;
+    FAULTED = 8;
+  }
+}
+
+message AlignmentStats {
+  HasActuators has_actuators = 1;
+  ActuatorState actuator_state = 2;
+  float tilt_angle_deg = 3;
+  float boresight_azimuth_deg = 4;
+  float boresight_elevation_deg = 5;
+  AttitudeEstimationState attitude_estimation_state = 6;
+  float attitude_uncertainty_deg = 7;
+  float desired_boresight_azimuth_deg = 8;
+  float desired_boresight_elevation_deg = 9;
+  enum HasActuators {
+    HAS_ACTUATORS_UNKNOWN = 0;
+    HAS_ACTUATORS_YES = 1;
+    HAS_ACTUATORS_NO = 2;
+  }
+  enum ActuatorState {
+    ACTUATOR_STATE_IDLE = 0;
+    ACTUATOR_STATE_FULL_TILT = 1;
+    ACTUATOR_STATE_ROTATE = 2;
+    ACTUATOR_STATE_TILT = 3;
+    ACTUATOR_STATE_UNWRAP_POSITIVE = 4;
+    ACTUATOR_STATE_UNWRAP_NEGATIVE = 5;
+    ACTUATOR_STATE_TILT_TO_STOWED = 6;
+    ACTUATOR_STATE_FAULTED = 7;
+    ACTUATOR_STATE_WAIT_TIL_STATIC = 8;
+    ACTUATOR_STATE_DRIVE_TO_MOBILE_POSITION = 9;
+    ACTUATOR_STATE_MOBILE_WAIT = 10;
+  }
+  enum AttitudeEstimationState {
+    FILTER_RESET = 0;
+    FILTER_UNCONVERGED = 1;
+    FILTER_CONVERGED = 2;
+    FILTER_FAULTED = 3;
+    FILTER_INVALID = 4;
+  }
+}
+
+message InitializationDurationSeconds {
+  int32 attitude_initialization = 1;
+  int32 burst_detected = 2;
+  int32 ekf_converged = 3;
+  int32 first_cplane = 4;
+  int32 first_pop_ping = 5;
+  int32 gps_valid = 6;
+  int32 initial_network_entry = 7;
+  int32 network_schedule = 8;
+  int32 rf_ready = 9;
+  int32 stable_connection = 10;
+}
+
+message Quaternion {
+  float q_scalar = 1;
+  float q_x = 2;
+  float q_y = 3;
+  float q_z = 4;
+}
+
+message PowerSourceStats {
+  DishBatteryStats battery_stats = 2;
+  DishUsbcStats usbc_stats = 3;
+  PowerSource power_source = 4;
+  enum PowerSource {
+    unknown = 0;
+    usbc = 1;
+    battery = 2;
+    usbc_and_battery = 3;
+  }
+}
+
+message DishConfig {
+  SnowMeltMode snow_melt_mode = 1;
+  uint32 swupdate_reboot_hour = 9;
+  enum SnowMeltMode {
+    AUTO = 0;
+    ALWAYS_ON = 1;
+    ALWAYS_OFF = 2;
+  }
+}
+
+message EventLog {
+  repeated UXEvent events = 1;
+}
+
+message DishBatteryStats {
+  uint32 state_of_charge = 1;
+  bool is_charging = 2;
+  bool battery_attached = 4;
+  float power_w = 5;
+  uint32 time_to_charge_minutes = 6;
+  uint32 time_to_empty_minutes = 7;
+  float temperature_c = 8;
+}
+
+message DishUsbcStats {
+  float power_w = 1;
+  float max_power_w = 2;
+  bool source_detected = 3;
+  bool sink_detected = 4;
+}
+
+message UXEvent {
+  EventSeverity severity = 1;
+  EventReason reason = 2;
+  int64 start_timestamp_ns = 3;
+  uint64 duration_ns = 4;
+  enum EventSeverity {
+    EVENT_SEVERITY_UNKNOWN = 0;
+    EVENT_SEVERITY_WARNING = 1;
+    EVENT_SEVERITY_CAUTION = 2;
+    EVENT_SEVERITY_ADVISORY = 3;
+  }
+  enum EventReason {
+    EVENT_REASON_UNKNOWN = 0;
+    EVENT_REASON_OUTAGE_UNKNOWN = 1;
+    EVENT_REASON_OUTAGE_BOOTING = 2;
+    EVENT_REASON_OUTAGE_STOWED = 3;
+    EVENT_REASON_OUTAGE_INHIBIT_RF = 50;
+    EVENT_REASON_OUTAGE_THERMAL_SHUTDOWN = 4;
+    EVENT_REASON_OUTAGE_NO_SCHEDULE = 5;
+    EVENT_REASON_OUTAGE_NO_SATS = 6;
+    EVENT_REASON_OUTAGE_OBSTRUCTED = 7;
+    EVENT_REASON_OUTAGE_NO_DOWNLINK = 8;
+    EVENT_REASON_OUTAGE_NO_PINGS = 9;
+    EVENT_REASON_OUTAGE_SLEEPING = 10;
+    EVENT_REASON_OUTAGE_MOVING_WHILE_NOT_ALLOWED = 11;
+    EVENT_REASON_OUTAGE_SKY_SEARCH = 19;
+    EVENT_REASON_UT_ALERT_RAIN_SNR_PERSISTENTLY_LOW = 22;
+    EVENT_REASON_UT_ALERT_ETH_NO_LINK = 23;
+    EVENT_REASON_UT_ALERT_ETH_SLOW_LINK = 24;
+    EVENT_REASON_UT_ALERT_ETH_SLOW_LINK_100 = 25;
+    EVENT_REASON_UT_ALERT_USER_REPORTED_ISSUE = 52;
+    EVENT_REASON_UT_ALERT_BATTERY_NEAR_TEMP_SHUTDOWN = 54;
+    EVENT_REASON_UT_ALERT_BATTERY_TEMP_CHARGING_DISABLED = 55;
+    EVENT_REASON_UT_ALERT_BATTERY_TEMP_CHARGING_CAPPED = 56;
+    EVENT_REASON_UT_ALERT_USBC_ATTACHED_MOISTURE_FAULT = 57;
+    EVENT_REASON_UT_ALERT_USBC_UNATTACHED_MOISTURE_FAULT = 58;
+    EVENT_REASON_UT_ALERT_BATTERY_POWER_UNDER_PERCENT = 59;
+    EVENT_REASON_UT_ALERT_BATTERY_FULLY_CHARGED = 60;
+    EVENT_REASON_UT_ALERT_BATTERY_LOSS_OF_EXT_POWER_AUTO_OFF = 61;
+    EVENT_REASON_HIGH_DOWNLINK_PACKET_LOSS = 12;
+    EVENT_REASON_ROUTER_FACTORY_RESET = 13;
+    EVENT_REASON_ROUTER_REBOOT = 14;
+    EVENT_REASON_ROUTER_POWER_CYCLE = 15;
+    EVENT_REASON_ROUTER_CONFIG_UPDATE = 16;
+    EVENT_REASON_ROUTER_SOFTWARE_UPDATE = 17;
+    EVENT_REASON_ROUTER_THERMAL_THROTTLED = 18;
+    EVENT_REASON_ROUTER_REBOOT_CONFIG_UPDATE = 20;
+    EVENT_REASON_ROUTER_PUBLIC_IPV4_CHANGE = 21;
+    EVENT_REASON_ROUTER_POP_IPV4_PING_DROP = 26;
+    EVENT_REASON_ROUTER_POP_IPV6_PING_DROP = 27;
+    EVENT_REASON_ROUTER_LAN_ETH_HIGH_PACKET_LOSS = 28;
+    EVENT_REASON_ROUTER_WAN_ETH_HIGH_PACKET_LOSS = 29;
+    EVENT_REASON_ROUTER_DHCP_SERVER_FAIL_TO_START = 30;
+    EVENT_REASON_ROUTER_DHCP_SERVER_EXHAUSTED = 31;
+    EVENT_REASON_ROUTER_DNS_IPV4_SERVER_FAIL_TO_START = 32;
+    EVENT_REASON_ROUTER_DNS_IPV6_SERVER_FAIL_TO_START = 33;
+    EVENT_REASON_ROUTER_SET_CUSTOM_DNS_DISALLOWED = 34;
+    EVENT_REASON_ROUTER_SET_CUSTOM_DNS_ALLOWED = 35;
+    EVENT_REASON_ROUTER_MAX_WIRELESS_CLIENTS = 36;
+    EVENT_REASON_ROUTER_MAX_5GHIGH_WIRELESS_CLIENTS = 37;
+    EVENT_REASON_ROUTER_MESH_TOPOLOGY_CHANGING_OFTEN = 38;
+    EVENT_REASON_ROUTER_CONNTRACK_FULL = 39;
+    EVENT_REASON_ROUTER_DISH_PING_DROP = 40;
+    EVENT_REASON_ROUTER_UT_CONNECTED_TO_LAN = 41;
+    EVENT_REASON_CLIENT_RECONNECTING_OFTEN = 42;
+    EVENT_REASON_CLIENT_SWITCHING_BAND = 43;
+    EVENT_REASON_CLIENT_SWITCHING_UPSTREAM_MAC = 44;
+    EVENT_REASON_ROUTER_MESH_CONNECTION_CHANGING = 45;
+    EVENT_REASON_MESH_BACKHAUL_LOW_PHY = 46;
+    EVENT_REASON_ROUTER_HIGH_OVERLAPPING_BSS = 47;
+    EVENT_REASON_CLIENT_EXCESSIVE_NETWORK_CONNECTIONS = 48;
+    EVENT_REASON_ROUTER_LAN_ETH_LOW_SPEED = 49;
+    EVENT_REASON_ROUTER_MESH_BACKHAUL_FLAPPING = 51;
+    EVENT_REASON_ROUTER_WAN_ETH_DOWN_FDIR = 53;
+  }
+}

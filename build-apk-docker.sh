@@ -24,7 +24,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "${SCRIPT_DIR}/output"
 
 # Reuse signing keys from luci-fan project
-KEY_DIR="/home/mike/claude/luci-fan/luci-app-fancontrol/keys"
+KEY_DIR="${KEY_DIR:-${SCRIPT_DIR}/keys}"
 PRIVATE_KEY_P8="${KEY_DIR}/luci-fancontrol-signing-p8.pem"
 PUBLIC_KEY="${KEY_DIR}/luci-fancontrol-signing.pub"
 
@@ -33,6 +33,7 @@ if [ ! -f "${PRIVATE_KEY_P8}" ]; then
   exit 1
 fi
 
+"${SCRIPT_DIR}/build-rust-cross.sh"
 HOST_UID="$(id -u)"
 HOST_GID="$(id -g)"
 
@@ -46,7 +47,7 @@ docker run --rm \
   -e HOST_GID="${HOST_GID}" \
   "${SDK_IMAGE}" \
   /bin/bash -c '
-    set -e
+    set -eo pipefail
 
     SDK_DIR="/builder"
     cd "$SDK_DIR"
@@ -56,6 +57,7 @@ docker run --rm \
     cp /pkg-src/Makefile package/luci-app-starlink-panel/Makefile
     cp /pkg-src/files/*  package/luci-app-starlink-panel/files/
 
+    cp /output/starlink-dish package/luci-app-starlink-panel/starlink-dish
     echo "--- Updating feeds ---"
     ./scripts/feeds update -a 2>&1 | tail -5
     ./scripts/feeds install -a 2>&1 | tail -5

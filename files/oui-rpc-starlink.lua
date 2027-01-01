@@ -1,44 +1,35 @@
--- /usr/lib/oui-httpd/rpc/starlink
--- GL.iNet OUI RPC backend for Starlink dish telemetry.
--- Called by nginx oui-rpc.lua for $rpcRequest('call', ['sid', 'starlink', ...])
-
+-- GL.iNet OUI RPC. Only fixed commands reach the shell.
 local cjson = require "cjson"
-
-local DISH_IP   = "192.168.100.1"
-local DISH_PORT = "9200"
-
 local M = {}
 
-function M.dish(args)
-    local cmd = string.format(
-        "starlink-dish dish -d 'http://%s:%s' 2>&1",
-        DISH_IP, DISH_PORT
-    )
-    local handle = io.popen(cmd)
-    local output = handle:read("*a")
+local function run_dish(command)
+    local handle = io.popen("/usr/bin/starlink-dish " .. command .. " 2>&1")
+    if not handle then
+        return { available = false, success = false, error = "Cannot start starlink-dish" }
+    end
+    local output = handle:read("*a") or ""
     handle:close()
-
     local ok, data = pcall(cjson.decode, output)
-    if not ok then
-        return { available = false, error = output }
+    if not ok or type(data) ~= "table" then
+        return { available = false, success = false, error = "Invalid response from starlink-dish" }
     end
     return data
 end
 
-function M.reboot_dish(args)
-    local cmd = string.format(
-        "starlink-dish reboot -d 'http://%s:%s' 2>&1",
-        DISH_IP, DISH_PORT
-    )
-    local handle = io.popen(cmd)
-    local output = handle:read("*a")
-    handle:close()
+function M.dish(args)
+    return run_dish("dish")
+end
 
-    local ok, data = pcall(cjson.decode, output)
-    if not ok then
-        return { success = false, error = output }
-    end
-    return data
+function M.history(args)
+    return run_dish("history")
+end
+
+function M.obstruction_map(args)
+    return run_dish("obstruction-map")
+end
+
+function M.reboot_dish(args)
+    return run_dish("reboot")
 end
 
 return M
