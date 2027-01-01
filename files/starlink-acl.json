@@ -3,7 +3,7 @@
     "description": "Starlink dish dashboard (GL.iNet OUI)",
     "read": {
       "ubus": {
-        "starlink": [ "status", "dish" ]
+        "starlink": [ "status", "dish", "history", "obstruction_map" ]
       }
     },
     "write": {

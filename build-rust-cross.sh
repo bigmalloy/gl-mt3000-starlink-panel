@@ -7,7 +7,7 @@ set -e
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 TARGET="aarch64-unknown-linux-musl"
-IMAGE="messense/rust-musl-cross:aarch64-musl"
+IMAGE="docker.io/messense/rust-musl-cross:aarch64-musl"
 OUT="${SCRIPT_DIR}/rust-src/target/${TARGET}/release/starlink-dish"
 
 echo "================================================"
@@ -22,7 +22,7 @@ if ! docker info >/dev/null 2>&1; then
 fi
 
 docker run --rm \
-    -v "${SCRIPT_DIR}/rust-src":/app \
+    -v "${SCRIPT_DIR}/rust-src":/app:Z \
     -w /app \
     "${IMAGE}" \
     bash -c '

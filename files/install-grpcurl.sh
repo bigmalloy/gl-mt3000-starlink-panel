@@ -8,7 +8,7 @@ set -e
 
 ARCH=$(uname -m)
 DISH_PATH="/usr/bin/starlink-dish"
-DISH_RELEASE="https://github.com/bigmalloy/starlink-panel/releases/latest/download/starlink-dish"
+DISH_RELEASE="https://github.com/olekristoffer/gl-mt3000-starlink-panel/releases/latest/download/starlink-dish"
 
 # ── remove grpcurl ────────────────────────────────────────────────────────────
 

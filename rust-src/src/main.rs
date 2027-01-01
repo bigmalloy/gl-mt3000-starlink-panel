@@ -16,6 +16,8 @@ use starlink_grpc_client::space_x::api::device::{
     self as device,
     device_client::DeviceClient,
     request::Request as OneofRequest,
+    DishGetObstructionMapRequest,
+    GetHistoryRequest,
     Request as DeviceRequest,
     RebootRequest,
 };
@@ -44,8 +46,19 @@ async fn main() {
             Ok(v) => v,
             Err(e) => json!({"success": false, "error": e.to_string()}),
         },
+        "history" => match dish_history(&args.addr).await {
+            Ok(v) => v,
+            Err(e) => json!({"available": false, "error": e.to_string()}),
+        },
+        "obstruction-map" => match obstruction_map(&args.addr).await {
+            Ok(v) => v,
+            Err(e) => json!({"available": false, "error": e.to_string()}),
+        },
         other => {
-            eprintln!("Unknown command: {}. Use 'dish' or 'reboot'.", other);
+            eprintln!(
+                "Unknown command: {}. Use 'dish', 'history', 'obstruction-map', or 'reboot'.",
+                other
+            );
             std::process::exit(1);
         }
     };
@@ -177,6 +190,83 @@ async fn dish_status(addr: &str) -> Result<Value, Box<dyn std::error::Error>> {
         "init_first_ping_s":       init.map(|i| i.first_pop_ping).unwrap_or(0),
         "init_gps_s":              init.map(|i| i.gps_valid).unwrap_or(0),
         "outages":                 outages,
+    }))
+}
+
+// ── dish-owned history ───────────────────────────────────────────────────────
+
+async fn dish_history(addr: &str) -> Result<Value, Box<dyn std::error::Error>> {
+    let channel = tonic::transport::Channel::from_shared(addr.to_string())?
+        .connect()
+        .await?;
+    let mut client = DeviceClient::new(channel);
+    let request = DeviceRequest {
+        id: 0,
+        epoch_id: 0,
+        target_id: String::new(),
+        request: Some(OneofRequest::GetHistory(GetHistoryRequest {})),
+    };
+    let response = client.handle(tonic::Request::new(request)).await?;
+
+    use device::response::Response as OneofResponse;
+    let history = match response.into_inner().response.as_ref() {
+        Some(OneofResponse::DishGetHistory(h)) => h.clone(),
+        _ => return Err("response did not contain DishGetHistory".into()),
+    };
+
+    Ok(json!({
+        "available": true,
+        "current": history.current,
+        "sample_count": history.pop_ping_latency_ms.len(),
+        "pop_ping_drop_rate": history.pop_ping_drop_rate,
+        "pop_ping_latency_ms": history.pop_ping_latency_ms,
+        "downlink_throughput_bps": history.downlink_throughput_bps,
+        "uplink_throughput_bps": history.uplink_throughput_bps,
+        "power_in": history.power_in,
+        "outages": history.outages.iter().map(|outage| {
+            json!({
+                "cause": outage.cause().as_str_name(),
+                "startTimestampNs": outage.start_timestamp_ns,
+                "duration": outage.duration_ns as f64 / 1_000_000_000.0,
+            })
+        }).collect::<Vec<_>>(),
+    }))
+}
+
+// ── dish-owned obstruction map ───────────────────────────────────────────────
+
+async fn obstruction_map(addr: &str) -> Result<Value, Box<dyn std::error::Error>> {
+    let channel = tonic::transport::Channel::from_shared(addr.to_string())?
+        .connect()
+        .await?;
+    let mut client = DeviceClient::new(channel);
+    let request = DeviceRequest {
+        id: 0,
+        epoch_id: 0,
+        target_id: String::new(),
+        request: Some(OneofRequest::DishGetObstructionMap(
+            DishGetObstructionMapRequest {},
+        )),
+    };
+    let response = client.handle(tonic::Request::new(request)).await?;
+
+    use device::response::Response as OneofResponse;
+    let map = match response.into_inner().response.as_ref() {
+        Some(OneofResponse::DishGetObstructionMap(m)) => m.clone(),
+        _ => return Err("response did not contain DishGetObstructionMap".into()),
+    };
+
+    if map.num_rows == 0 || map.num_cols == 0 || map.snr.len() != (map.num_rows * map.num_cols) as usize {
+        return Err("dish returned an invalid obstruction map".into());
+    }
+
+    Ok(json!({
+        "available": true,
+        "rows": map.num_rows,
+        "cols": map.num_cols,
+        "maxThetaDeg": map.max_theta_deg,
+        "referenceFrame": map.map_reference_frame().as_str_name(),
+        "snr": map.snr,
     }))
 }
 

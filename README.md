@@ -22,8 +22,13 @@ router's CSS variables, so they remain consistent in light and dark modes.
 - **Recent Outages** — last outages with cause and duration
 - **Ready States** — RF, L1/L2, xPHY, SCP, AAP ready flags
 - **Reboot Dish** button with confirmation dialog
+- **Obstruction map** — directional sky map read directly from the dish
+- **Antenna alignment view** — visual actual-versus-desired azimuth and elevation
+- **Dish-owned history graphs** — the dish's existing latency, loss, throughput,
+  and power ring buffer; no router-side history database is required
 
-Auto-refreshes every 10 seconds.
+Status auto-refreshes every 5 seconds. Dish history refreshes every 10 seconds
+and the slow-changing obstruction map every 60 seconds.
 
 ---
 

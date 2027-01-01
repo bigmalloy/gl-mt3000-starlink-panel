@@ -6,12 +6,26 @@ local cjson = require "cjson"
 
 local DISH_IP   = "192.168.100.1"
 local DISH_PORT = "9200"
+local run_dish
 
 local M = {}
 
 function M.dish(args)
+    return run_dish("dish")
+end
+
+function M.history(args)
+    return run_dish("history")
+end
+
+function M.obstruction_map(args)
+    return run_dish("obstruction-map")
+end
+
+run_dish = function(command)
     local cmd = string.format(
-        "starlink-dish dish -d 'http://%s:%s' 2>&1",
+        "starlink-dish %s -d 'http://%s:%s' 2>&1",
+        command,
         DISH_IP, DISH_PORT
     )
     local handle = io.popen(cmd)
